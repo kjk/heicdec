@@ -1794,3 +1794,30 @@ int heic_simd_mc_weight_row_wide(const int32_t *a, const int32_t *b, int n,
     return 0;
 }
 #endif /* HEIC_X86 */
+
+/* Outside the per-arch blocks above: NEON and other builds take the scalar
+   loop in the caller. */
+int heic_simd_u8_to_u16_row(uint16_t *dst, const uint8_t *src, int n)
+{
+#if HEIC_X86
+    int x = 0;
+    if (!g_simd) return 0;
+    /* 16 bytes → 16 u16 per iter (SSE4.1 cvtepu8). */
+    for (; x + 16 <= n; x += 16) {
+        __m128i b = _mm_loadu_si128((const __m128i *)(src + x));
+        _mm_storeu_si128((__m128i *)(dst + x), _mm_cvtepu8_epi16(b));
+        _mm_storeu_si128((__m128i *)(dst + x + 8), _mm_cvtepu8_epi16(_mm_srli_si128(b, 8)));
+    }
+    for (; x + 8 <= n; x += 8) {
+        __m128i b = _mm_loadl_epi64((const __m128i *)(src + x));
+        _mm_storeu_si128((__m128i *)(dst + x), _mm_cvtepu8_epi16(b));
+    }
+    for (; x < n; x++) dst[x] = src[x];
+    return 1;
+#else
+    (void)dst;
+    (void)src;
+    (void)n;
+    return 0;
+#endif
+}

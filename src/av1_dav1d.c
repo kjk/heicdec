@@ -13,14 +13,6 @@
 #include <dav1d/dav1d.h>
 #include <string.h>
 
-#if defined(_M_X64) || defined(__x86_64__) || defined(_M_IX86) || defined(__i386__)
-#define HEIC_AV1_X86 1
-#include <emmintrin.h>
-#include <smmintrin.h>
-#else
-#define HEIC_AV1_X86 0
-#endif
-
 void heic_dav1d_ctx_close(heic_ctx *ctx)
 {
     if (!ctx || !ctx->dav1d_ctx) return;
@@ -42,22 +34,8 @@ static void plane8_to_u16(uint16_t *dst, const uint8_t *src, int w, int h,
     for (y = 0; y < h; y++) {
         const uint8_t *s = src + (size_t)y * (size_t)src_stride;
         uint16_t *d = dst + (size_t)y * (size_t)dst_stride;
-        x = 0;
-#if HEIC_AV1_X86
-        /* 16 bytes → 16 u16 per iter (SSE4.1 cvtepu8). */
-        for (; x + 16 <= w; x += 16) {
-            __m128i b = _mm_loadu_si128((const __m128i *)(s + x));
-            __m128i lo = _mm_cvtepu8_epi16(b);
-            __m128i hi = _mm_cvtepu8_epi16(_mm_srli_si128(b, 8));
-            _mm_storeu_si128((__m128i *)(d + x), lo);
-            _mm_storeu_si128((__m128i *)(d + x + 8), hi);
-        }
-        for (; x + 8 <= w; x += 8) {
-            __m128i b = _mm_loadl_epi64((const __m128i *)(s + x));
-            _mm_storeu_si128((__m128i *)(d + x), _mm_cvtepu8_epi16(b));
-        }
-#endif
-        for (; x < w; x++) d[x] = s[x];
+        if (heic_simd_u8_to_u16_row(d, s, w)) continue;
+        for (x = 0; x < w; x++) d[x] = s[x];
     }
 }
 

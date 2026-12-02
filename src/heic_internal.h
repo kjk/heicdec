@@ -1137,6 +1137,8 @@ int  heic_simd_sao_edge_h_row(const uint16_t *srow, uint16_t *drow, int x0, int 
 /* SAO edge class 1 (vertical neighbors) interior row. */
 int  heic_simd_sao_edge_v_row(const uint16_t *src, uint16_t *dst, int stride, int y,
                               int x0, int x1, const int offset_table[5], int max_val);
+/* Widen n 8-bit samples to u16 (AV1 8-bit planes). */
+int  heic_simd_u8_to_u16_row(uint16_t *dst, const uint8_t *src, int n);
 #if HEIC_NEON
 void heic_neon_transform4(const int16_t *coeffs, int16_t *out, int bit_depth, int dst);
 int  heic_neon_intra_ang_horizontal(uint16_t *dst, int stride, const int32_t *ref,
